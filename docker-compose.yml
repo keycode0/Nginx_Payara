@@ -1,0 +1,83 @@
+
+# ============================================================
+# Red interna compartida por todos los servicios
+# Equivale a: docker network create red-payara
+# ============================================================
+networks:
+  red-payara:
+    driver: bridge
+
+services:
+
+  # ----------------------------------------------------------
+  # Nodo 1 - instancia_01 de Payara
+  # ----------------------------------------------------------
+  payara1:
+    build:
+      context: .
+      dockerfile: payara/Dockerfile
+    image: taller3-payara:latest
+    container_name: payara1
+    hostname: payara1
+    environment:
+      # Nombre de instancia que muestra el servlet (visible en el navegador)
+      - INSTANCE_NAME=instancia_01
+    networks:
+      - red-payara
+    expose:
+      - "8080"   # solo accesible dentro de la red Docker (NGINX hace de proxy)
+      - "5900"   # Hazelcast clustering
+    healthcheck:
+      test: ["CMD", "sh", "-c",
+             "echo OK"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  # ----------------------------------------------------------
+  # Nodo 2 - instancia_02 de Payara
+  # ----------------------------------------------------------
+  payara2:
+    build:
+      context: .
+      dockerfile: payara/Dockerfile
+    image: taller3-payara:latest
+    container_name: payara2
+    hostname: payara2
+    environment:
+      - INSTANCE_NAME=instancia_02
+    networks:
+      - red-payara
+    expose:
+      - "8080"
+      - "5900"
+    healthcheck:
+      test: ["CMD", "sh", "-c",
+             "echo OK"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  # ----------------------------------------------------------
+  # Balanceador de carga NGINX
+  # Escucha en puerto 80 del host y distribuye entre payara1/payara2
+  # Equivale a: docker run -d --name nginx-lb -p 80:80 nginx:latest
+  # ----------------------------------------------------------
+  nginx:
+    image: nginx:alpine
+    container_name: nginx-lb
+    ports:
+      - "80:80"    # Puerto publico del host
+    volumes:
+      - ./nginx/nginx-main.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - payara1
+      - payara2
+    networks:
+      - red-payara
+    restart: unless-stopped

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Configuracion de Hazelcast para clustering TCP-IP entre contenedores Docker.
+    Se usa TCP-IP en lugar de multicast porque Docker Desktop (Windows/Mac)
+    no enruta trafico multicast entre contenedores correctamente.
+    Los nombres payara1/payara2 son resueltos por el DNS interno de Docker Compose.
+-->
+<hazelcast xmlns="http://www.hazelcast.com/schema/config"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://www.hazelcast.com/schema/config
+           https://www.hazelcast.com/schema/config/hazelcast-config-5.0.xsd">
+
+    <cluster-name>payara-cluster</cluster-name>
+
+    <network>
+        <!-- Puerto Hazelcast por defecto para Payara -->
+        <port auto-increment="false">5900</port>
+        <join>
+            <!-- Deshabilitar multicast (no funciona bien en Docker Desktop) -->
+            <multicast enabled="false"/>
+            <!-- TCP-IP: los nombres son resueltos por el DNS interno de Docker Compose -->
+            <tcp-ip enabled="true">
+                <member>payara1:5900</member>
+                <member>payara2:5900</member>
+            </tcp-ip>
+        </join>
+    </network>
+
+</hazelcast>

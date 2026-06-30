@@ -1,0 +1,17 @@
+# Comandos asadmin ejecutados automaticamente despues de que el dominio Payara arranca.
+# Habilitan la Data Grid (Hazelcast) y el servicio de alta disponibilidad
+# para la replicacion de sesiones HTTP entre los nodos del cluster.
+
+# 1. Activar Hazelcast con el archivo de configuracion TCP-IP
+set-hazelcast-configuration --enabled=true --clusterName=payara-cluster --hazelcastConfigurationFile=/tmp/hazelcast-config.xml --dynamic=true
+
+# 2. Habilitar el Servicio de Disponibilidad (Availability Service)
+set configs.config.server-config.availability-service.availability-enabled=true
+
+# 3. Activar disponibilidad del contenedor Web con persistencia en Hazelcast
+set configs.config.server-config.availability-service.web-container-availability.availability-enabled=true
+set configs.config.server-config.availability-service.web-container-availability.persistence-type=hazelcast
+
+# 4. Activar disponibilidad del contenedor EJB con persistencia en Hazelcast
+set configs.config.server-config.availability-service.ejb-container-availability.availability-enabled=true
+set configs.config.server-config.availability-service.ejb-container-availability.ha-persistence-type=hazelcast
